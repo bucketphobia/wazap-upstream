@@ -17,7 +17,7 @@
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Readable } from "node:stream";
-import { downloadMediaMessage, proto, type BinaryNode, type WAMessage, type WASocket } from "baileys";
+import makeWASocket, { downloadMediaMessage, proto, type BinaryNode, type WAMessage, type WASocket } from "baileys";
 import type { ILogger } from "baileys/lib/Utils/logger.js";
 import { accountPolicy, type AccountRecord } from "./accounts.js";
 import { cachedAuthState, clearAuth, CredentialsReadError, pairingCompleted, readLinkedAccount, useAtomicAuthState, type LinkedAccount } from "./auth-state.js";
@@ -47,6 +47,7 @@ import { momentsOf } from "./store.js";
 import { cdnOnlyMessage, downloadableMessage, isoWithOffset, mediaInfo, messageIdFor, protoNumber, reuploadableMessage } from "./messages.js";
 import { ocrFile, type OcrRunner } from "./ocr.js";
 import { PAIRING_TIMEOUT_MS, WA_BROWSER, prettyCode, socketFactory, startPairing } from "./pairing.js";
+import { FALLBACK_WA_VERSION, resolveWaVersion } from "./wa-version.js";
 import { transcribeFile, transcribeReady } from "./transcribe/index.js";
 import { DraftStore, type DraftPayload, type DraftSchedule, type DraftView } from "./drafts.js";
 import { READ_MARK_MULTIPLIER, RateLimiter } from "./ratelimit.js";
@@ -702,6 +703,9 @@ export class WhatsAppService implements WhatsAppApi {
       this.credentialsRead();
       if (this.stopped) return;
 
+      // A real socket announces a current WA Web version: Baileys' built-in one gets close 405.
+      const version = socketFactory.open === makeWASocket ? await resolveWaVersion() : FALLBACK_WA_VERSION;
+      if (this.stopped) return;
       this.teardownSocket();
       this.initialSyncDone = false;
       this.setStatus("connecting");
@@ -710,6 +714,7 @@ export class WhatsAppService implements WhatsAppApi {
       // A group may have changed while no socket was there to hear it: each one's next send reads it again.
       this.groups.rereadBeforeSend();
       const sock = socketFactory.open({
+        version,
         // Sessions, sender keys, identity keys, pre-keys and lid mappings from memory, written through to the files.
         auth: cachedAuthState(state, silentLogger),
         logger: silentLogger,

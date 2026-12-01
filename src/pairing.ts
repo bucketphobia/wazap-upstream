@@ -5,6 +5,7 @@ import makeWASocket, { Browsers, DisconnectReason, type UserFacingSocketConfig, 
 import { readLinkedAccount, useAtomicAuthState, withoutAppStateSync, type LinkedAccount } from "./auth-state.js";
 import { WazapError, asWazapError } from "./errors.js";
 import { logError } from "./logger.js";
+import { FALLBACK_WA_VERSION, resolveWaVersion } from "./wa-version.js";
 
 /**
  * The browser identity sent at handshake. WhatsApp closes the socket with 428
@@ -69,7 +70,10 @@ export async function linkSession(authDir: string, opts: LinkOptions): Promise<W
       // book once. Refusing the history keeps it out of Baileys' sync state
       // machine, which is what would otherwise bump `accountSyncCounter` and
       // leave the service permanently past its own first sync.
+      // A real socket announces a current WA Web version: Baileys' built-in one gets close 405.
+      const version = socketFactory.open === makeWASocket ? await resolveWaVersion() : FALLBACK_WA_VERSION;
       const sock = socketFactory.open({
+        version,
         auth: withoutAppStateSync(state),
         browser: WA_BROWSER,
         markOnlineOnConnect: false,
