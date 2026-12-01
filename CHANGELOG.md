@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1
+
+- **WhatsApp accepts the client again (close 405).** The socket announced Baileys 7.0.0-rc14's built-in WA Web version (2.3000.1043857760), which WhatsApp now refuses as outdated. wazap now fetches the current WA Web version from web.whatsapp.com (cached 6 h, 5 s timeout) for both the service and pairing, falling back to a pinned 2.3000.1056658690.
+- **Dependencies:** cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m).
+
 ## 1.10.0
 
 - **Opt-in local image OCR (`WAZAP_OCR=local`).** Kept photos, stickers and image documents can be scanned locally on arrival and in the background (schema 9), using macOS Apple Vision natively when available and falling back to `tesseract` (`WAZAP_OCR_LANGS`, default `ron+eng`). Extracted text joins `messages_fts`, `search` (hybrid and `words`), `Nearby context` and semantic recall embeddings without invalidating existing embeddings when an image carries no readable text. Compact list views (`read_messages`, `search`, `wait_for_messages` and `Nearby context`) show a single-line `ocr:` excerpt while `get_message` and `full_text: true` keep the full text; `#private` hides `ocr_text` and tombstones wipe it. Off by default.
