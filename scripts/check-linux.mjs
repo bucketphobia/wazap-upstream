@@ -115,7 +115,7 @@ npm ci --silent > /tmp/ci.log 2>&1 || { echo "##SETUP npm ci failed"; tail -15 /
 npm run build --silent > /tmp/build.log 2>&1 || { echo "##SETUP the build failed"; tail -15 /tmp/build.log; exit 3; }
 set +e
 for f in ${list}; do
-  node --test --test-reporter=tap --test-concurrency=1 --import ./test/no-color.mjs "$f" > /tmp/t.log 2>&1
+  node --test --test-reporter=tap --test-concurrency=1 --import ./test/no-color.mjs --import ./test/no-live-version.mjs "$f" > /tmp/t.log 2>&1
   code=$?
   echo "##FILE $f $code $(grep -E '^# pass ' /tmp/t.log | grep -oE '[0-9]+' | head -1) $(grep -E '^# fail ' /tmp/t.log | grep -oE '[0-9]+' | head -1)"
   if [ $code -ne 0 ]; then grep -E '^\\s*not ok|^\\s+error:|^\\s+(actual|expected):' /tmp/t.log | grep -v '# TODO' | head -24 | sed 's/^/##DETAIL /'; fi

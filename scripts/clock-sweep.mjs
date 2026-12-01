@@ -166,6 +166,8 @@ function runSuite({ node, zone, at, files, label }) {
     "./test/no-color.mjs",
     "--import",
     "./test/temp-root.mjs",
+    "--import",
+    "./test/no-live-version.mjs",
     ...files,
   ];
   const env = { ...process.env, TZ: zone };
@@ -245,7 +247,7 @@ for (const cell of cells) {
     writeFileSync(tap, run.tap);
     console.log(`  why: ${cell.why}`);
     console.log(`  tap: ${tap}`);
-    console.log(`  again: TZ=${cell.zone} FAKE_CLOCK_MS=${cell.at} NODE_OPTIONS="--import ${CLOCK}" ${node} --test --import ./test/no-color.mjs --import ./test/temp-root.mjs ${files.join(" ")}`);
+    console.log(`  again: TZ=${cell.zone} FAKE_CLOCK_MS=${cell.at} NODE_OPTIONS="--import ${CLOCK}" ${node} --test --import ./test/no-color.mjs --import ./test/temp-root.mjs --import ./test/no-live-version.mjs ${files.join(" ")}`);
   }
 }
 

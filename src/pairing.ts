@@ -1,7 +1,14 @@
 /** Opening a WhatsApp socket for the sole purpose of linking a device. */
 
 import { setTimeout as sleep } from "node:timers/promises";
-import makeWASocket, { Browsers, DisconnectReason, type UserFacingSocketConfig, type WASocket } from "baileys";
+import makeWASocket, {
+  Browsers,
+  DisconnectReason,
+  fetchLatestWaWebVersion,
+  type UserFacingSocketConfig,
+  type WASocket,
+  type WAVersion,
+} from "baileys";
 import { readLinkedAccount, useAtomicAuthState, withoutAppStateSync, type LinkedAccount } from "./auth-state.js";
 import { WazapError, asWazapError } from "./errors.js";
 import { logError } from "./logger.js";
@@ -27,6 +34,18 @@ const SILENT_LOGGER: SocketLogger = {
 
 /** The seam the tests replace; production always opens a real WhatsApp socket, for pairing and for the service. */
 export const socketFactory = { open: makeWASocket };
+
+/** How long web.whatsapp.com gets to say which version is live. */
+const VERSION_TIMEOUT_MS = 5_000;
+
+/**
+ * The WhatsApp Web version to say at handshake. WhatsApp closes a socket that
+ * says one it has retired with 405, and Baileys' built-in one ages with the
+ * release; that one is the answer when the live one cannot be read.
+ */
+export async function waVersion(timeoutMs: number = VERSION_TIMEOUT_MS): Promise<WAVersion> {
+  return (await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(timeoutMs) })).version;
+}
 
 /** How long a pairing code stays good for, and how long a link attempt runs. */
 export const PAIRING_TIMEOUT_MS = 120_000;
@@ -59,6 +78,7 @@ export async function linkSession(authDir: string, opts: LinkOptions): Promise<W
   opts.abort?.addEventListener("abort", giveUp, { once: true });
 
   try {
+    const version = await waVersion();
     for (;;) {
       // Also checked here: a restart landing just before the deadline would
       // otherwise open a socket the timer can no longer reach.
@@ -72,6 +92,7 @@ export async function linkSession(authDir: string, opts: LinkOptions): Promise<W
       const sock = socketFactory.open({
         auth: withoutAppStateSync(state),
         browser: WA_BROWSER,
+        version,
         markOnlineOnConnect: false,
         shouldSyncHistoryMessage: () => false,
         logger: SILENT_LOGGER,

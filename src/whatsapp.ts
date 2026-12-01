@@ -46,7 +46,7 @@ import type { MediaNetwork } from "./safe-media.js";
 import { momentsOf } from "./store.js";
 import { cdnOnlyMessage, downloadableMessage, isoWithOffset, mediaInfo, messageIdFor, protoNumber, reuploadableMessage } from "./messages.js";
 import { ocrFile, type OcrRunner } from "./ocr.js";
-import { PAIRING_TIMEOUT_MS, WA_BROWSER, prettyCode, socketFactory, startPairing } from "./pairing.js";
+import { PAIRING_TIMEOUT_MS, WA_BROWSER, prettyCode, socketFactory, startPairing, waVersion } from "./pairing.js";
 import { transcribeFile, transcribeReady } from "./transcribe/index.js";
 import { DraftStore, type DraftPayload, type DraftSchedule, type DraftView } from "./drafts.js";
 import { READ_MARK_MULTIPLIER, RateLimiter } from "./ratelimit.js";
@@ -690,6 +690,7 @@ export class WhatsAppService implements WhatsAppApi {
         if (this.stopped) return;
       }
 
+      const version = await waVersion();
       let state;
       try {
         ({ state, saveCreds: this.saveCreds } = await useAtomicAuthState(this.paths.authDir, { expectLinked: true }));
@@ -714,6 +715,7 @@ export class WhatsAppService implements WhatsAppApi {
         auth: cachedAuthState(state, silentLogger),
         logger: silentLogger,
         browser: WA_BROWSER,
+        version,
         syncFullHistory: this.config.syncFullHistory,
         markOnlineOnConnect: false,
         generateHighQualityLinkPreview: false,
