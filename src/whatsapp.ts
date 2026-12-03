@@ -108,6 +108,7 @@ import type {
   RecallAnswer,
   RecentConversation,
   RecentMessagePage,
+  NewSinceResult,
   RecentMessageRefs,
   RecentReadOptions,
   ReminderView,
@@ -221,6 +222,8 @@ export class WhatsAppService implements WhatsAppApi {
   onRecovered: (() => void) | null = null;
   /** Fires when a `link` lands, so the hub can persist the owner on the record. */
   onLinked: ((account: LinkedAccount) => void) | null = null;
+  /** The account's database is in its final place for this start (a relink may have swapped it). */
+  onStorageReady: (() => void) | null = null;
   private account: StatusInfo["account"] = null;
   /** The pairing in flight, from the first `link` call until it settles either way. */
   private linking: Promise<PairingInfo> | null = null;
@@ -690,6 +693,7 @@ export class WhatsAppService implements WhatsAppApi {
         await this.storage.bootStorage();
         if (this.stopped) return;
       }
+      this.onStorageReady?.();
 
       let state;
       try {
@@ -1138,6 +1142,10 @@ export class WhatsAppService implements WhatsAppApi {
     return this.reads.getRecentMessages(hours, filter, includeSystem, types, opts);
   }
 
+  newSince(after: number, limit: number, opts: { private?: PrivateRule } = {}): Promise<Synced<NewSinceResult>> {
+    return this.reads.newSince(after, limit, opts);
+  }
+
   recentMessageRefs(options: RecentReadOptions): Promise<Synced<RecentMessageRefs[]>> {
     return this.reads.recentMessageRefs(options);
   }
@@ -1185,6 +1193,10 @@ export class WhatsAppService implements WhatsAppApi {
 
   catchUpTags(): Promise<CatchupTagJids> {
     return this.reads.catchUpTags();
+  }
+
+  reconcilePrivate(others: readonly string[]): Promise<void> {
+    return this.reads.reconcilePrivate(others);
   }
 
   catchUpQuotes(ids: number[]): Promise<CatchupQuote[]> {
