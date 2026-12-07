@@ -1259,6 +1259,15 @@ INSERT OR REPLACE INTO meta(key, value) VALUES ('change_epoch', lower(hex(random
 `;
 // ---- end v11 ----------------------------------------------------------------
 
+/**
+ * Schema v12: an index on messages.key_id alone, so a message can be found by
+ * its bare stanza id (identity.findMessage) without scanning the table. The
+ * unique index messages_key has chat_id first. Adds an index, changes no row.
+ */
+const V12 = `
+CREATE INDEX messages_key_id ON messages(key_id);
+`;
+
 /** Every migration, in order. The schema version a build knows is the last one's. */
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, sql: V1 },
@@ -1272,6 +1281,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 9, sql: V9 },
   { version: 10, sql: V10 },
   { version: 11, sql: V11 },
+  { version: 12, sql: V12 },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

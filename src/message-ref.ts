@@ -7,6 +7,11 @@
  * now report (the phone one). An agent holding raw identifiers — a lid and a
  * stanza id — or an id a view reported before the pairing must still reach it:
  * unresolved identity is not a reason to refuse a read.
+ *
+ * A bare stanza id (`3EB00005`, as an archive or another tool keeps it) is a
+ * third form: it has no `_` to parse, so it is tried as given, and the store
+ * finds the one message holding that key id (identity.findMessage). Two chats
+ * holding it answer as not found; pass `<chat>_<stanza>` then.
  */
 import type { AccountBinding, AccountSource } from "./account-hub.js";
 import { asWazapError } from "./errors.js";

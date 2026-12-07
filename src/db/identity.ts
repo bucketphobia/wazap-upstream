@@ -66,6 +66,9 @@ export function parseSid(sid: string): { fromMe: boolean | null; chatJid: string
   return bare === null ? null : { fromMe: null, chatJid: bare[1]!, keyId: bare[2]! };
 }
 
+/** A key id given alone: no `_`, `@` or space, so it cannot be a chat form. */
+const BARE_KEY_ID = /^[A-Za-z0-9]{1,64}$/;
+
 /** The columns every write decision about an existing message needs, and no content. */
 export interface MessageKey {
   id: number;
@@ -448,7 +451,7 @@ export class Identity {
    */
   findMessage(sid: string): MessageKey | null {
     const parsed = parseSid(sid);
-    if (parsed === null) return null;
+    if (parsed === null) return BARE_KEY_ID.test(sid) ? this.findByKeyId(sid) : null;
     const chat = this.chat(parsed.chatJid);
     if (chat === null) return null;
     for (const fromMe of parsed.fromMe === null ? [true, false] : [parsed.fromMe]) {
@@ -456,6 +459,25 @@ export class Identity {
       if (found !== null) return found;
     }
     return null;
+  }
+
+  /**
+   * The one stored message with this key id (the bare stanza id a caller kept),
+   * whatever its chat and direction, or null when none or more than one
+   * holds it: a guess between two chats would read the wrong one.
+   * While a lid-to-phone fold still moves rows, one message can sit under
+   * both chat ids; it then answers not found until the fold ends. The full
+   * sid still finds it (findByKey).
+   */
+  private findByKeyId(keyId: string): MessageKey | null {
+    const rows = this.c.all<Omit<MessageKey, "chat" | "sid"> & { merged_into: number | null }>(
+      `SELECT ${KEY_COLUMNS}, c.merged_into FROM messages m JOIN chats c ON c.id = m.chat_id WHERE m.key_id = ? LIMIT 2`,
+      keyId
+    );
+    if (rows.length !== 1) return null;
+    const { merged_into: mergedInto, ...row } = rows[0]!;
+    const chat = this.chatById(mergedInto ?? row.chat_id);
+    return chat === null ? null : { ...row, chat, sid: sidOf(row.from_me === 1, chat.jid, keyId) };
   }
 
   notes(jid: string): ContactNotes | null {
